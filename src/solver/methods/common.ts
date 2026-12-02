@@ -15,7 +15,8 @@ import { applyCubieMove, MOVE_CUBES, type Cubie } from '../../cube/cubie';
 import { parseMoves, formatMoves, simplify } from '../../cube/notation';
 import type { Move } from '../../cube/facelets';
 
-export interface Step { name: string; moves: string }
+/** hint and done are used by the 2x2 method: a done step has no moves. */
+export interface Step { name: string; moves: string; hint?: string; done?: boolean }
 export type MethodResult = { ok: true; steps: Step[] } | { ok: false; error: string };
 
 const FACE_IDX: Record<string, number> = { U: 0, R: 1, F: 2, D: 3, L: 4, B: 5 };

@@ -21,4 +21,5 @@ export function solveMethod(id: MethodId, c: Cubie): MethodResult {
     default: return solveLBL(c);
   }
 }
+export { solveBeginner2 } from './beginner2';
 export type { Step, MethodResult } from './common';

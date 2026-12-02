@@ -6,11 +6,12 @@
 import { fromFacelets, applyCubieMove, moveName, MOVE_NAMES, type Cubie } from '../cube/cubie';
 import { applyMove } from '../cube/facelets';
 import { parseMoves } from '../cube/notation';
-import { solve2, distance2, parse2 } from './solver2';
+import { solve2, distance2, cubie2 } from './solver2';
 import { solveTwoPhase } from './twophase';
 import { solveOptimal, mergeQuarterTurns, QUARTER } from './optimal3';
 import { lowerBound, pieceStates } from './pdb';
 import { solveMethod } from './methods';
+import { solveBeginner2 } from './methods/beginner2';
 import { rankCandidates, QUARTER_NAMES } from './rank';
 import type { AnalyzeRequest, AnalyzeResponse } from './protocol';
 import { analyzeBig } from './big/analyze';
@@ -21,7 +22,7 @@ export function analyze(req: AnalyzeRequest, emit: (r: AnalyzeResponse) => void,
   if (req.n > 3) return analyzeBig(req, emit);
   const state = Uint8Array.from(req.state);
   if (req.n === 2) {
-    const p = parse2(state);
+    const p = cubie2(state);
     if (!p.ok) return emit({ id: req.id, kind: 'invalid', error: p.error });
     const sol = solve2(state);
     if (!sol.ok) return emit({ id: req.id, kind: 'invalid', error: sol.error });
@@ -36,7 +37,9 @@ export function analyze(req: AnalyzeRequest, emit: (r: AnalyzeResponse) => void,
       if (shown.length && shown[shown.length - 1] === m) shown[shown.length - 1] = m[0] + '2';
       else shown.push(m);
     }
-    return emit({ id: req.id, kind: 'result', final: true, solution: shown, qtm: current, optimal: true, candidates });
+    // The beginner steps (first layer, top corners, swap last pieces), unless it is just a warm-up.
+    const beginner = req.solveOnly ? null : solveBeginner2(p.cubie);
+    return emit({ id: req.id, kind: 'result', final: true, solution: shown, qtm: current, optimal: true, candidates, method: beginner?.ok ? beginner.steps : undefined });
   }
 
   const parsed = fromFacelets(state);

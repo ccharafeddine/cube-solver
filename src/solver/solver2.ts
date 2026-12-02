@@ -91,6 +91,7 @@ function to3x3(s: State): number[] {
 }
 
 export type Parse2 = { ok: true; index: number } | { ok: false; error: string };
+export type Corners2 = { ok: true; cubie: Cubie } | { ok: false; error: string };
 
 /**
  * A 2x2 has no centres, so the colour scheme is read off the corner sitting in
@@ -114,7 +115,12 @@ export function cornerScheme(s: State): number[] | null {
   return scheme.some((x) => x < 0) || new Set(scheme).size !== 6 ? null : scheme;
 }
 
-export function parse2(s: State): Parse2 {
+/**
+ * The corner cubie of a 2x2 state, with the colours relabelled by the corner
+ * scheme so the DBL corner is home. Checked: counts, real colour combinations
+ * and a legal twist.
+ */
+export function cubie2(s: State): Corners2 {
   if (s.length !== 24) return { ok: false, error: 'A 2x2 needs 24 stickers.' };
   const counts = Array(6).fill(0);
   for (const c of s) counts[c]++;
@@ -129,7 +135,12 @@ export function parse2(s: State): Parse2 {
   if (!r.ok) return r;
   const err = solvabilityError(r.cubie, false);
   if (err) return { ok: false, error: err };
-  return { ok: true, index: encode(r.cubie) };
+  return { ok: true, cubie: r.cubie };
+}
+
+export function parse2(s: State): Parse2 {
+  const r = cubie2(s);
+  return r.ok ? { ok: true, index: encode(r.cubie) } : r;
 }
 
 export function distance2(s: State): number | null {
