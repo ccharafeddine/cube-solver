@@ -68,7 +68,7 @@
 - **3x3 Optimal:** IDA* with pattern databases for the proven-shortest solution, with live progress and a Stop button.
 - **4x4 to 7x7: reduction**, the way people solve them by hand: parity, centres, edges, then the 3x3 stage.
 - **Next moves ranked by distance:** every possible turn with how far it leaves you from solved and the change it makes (−1 is progress). Proven distances are shown plainly; estimates are marked ≈ (always on big cubes).
-- **Methods:** Layer by layer, CFOP, Roux and ZZ on the 3x3; the reduction steps on big cubes. Each step is named and counted; play one step or all of them.
+- **Methods:** Layer by layer, CFOP, Roux and ZZ on the 3x3; a beginner method on the 2x2 (first layer, top corners, swap last pieces); the reduction steps on big cubes. Each step is named and counted; play one step or all of them. On the 2x2 a step that is already done stays in its row, marked done, so the buttons never move.
 - Counts use the **quarter-turn metric** (U2 counts as two), with the half-turn count alongside.
 
 **App**
@@ -138,7 +138,7 @@ The dots across the top jump to any lesson, and **Show again** repeats the demon
 - **Try it in place.** Clicks inside the spotlight reach the real control. A step can ask you to spin the view, drag a sticker or press Scramble, and the tour stays open. The dimmed area is four click-catching rectangles around the hole, not a full-screen blocker.
 - **Navigation.** An "N of 11" counter, plus **Skip**, **Back** and **Next** (**Done** on the last step). The ← → keys move between steps. **Esc** or clicking the dimmed area closes the tour. Nothing advances on its own.
 - **Placement.** The card parks beside large targets such as the 3D cube, and below or above small ones, always on screen. On phones it docks to the bottom. Each target is scrolled into view first, and everything repositions on resize and scroll.
-- **Adapting.** Steps whose target isn't visible, such as the 3x3-only method card on a 2x2, are dropped. On touch screens the steps say "tap" and "swipe" instead of "click" and "drag".
+- **Adapting.** Steps whose target isn't visible are dropped. On touch screens the steps say "tap" and "swipe" instead of "click" and "drag".
 - **Accessibility.** The card is a modal dialog with a focus trap. Tab stays inside it, and closing returns focus to where you were.
 - **Starting it.** The welcome card offers it on first launch, and the 🎓 Tutorial menu resumes it or replays it from the start.
 
@@ -170,7 +170,7 @@ The dots across the top jump to any lesson, and **Show again** repeats the demon
 | Click a solution move | Play up to that move |
 | Click a candidate | Play that move |
 | **Stop search** | Stop thinking and keep the best solution so far |
-| **Method** menu | Layer by layer, CFOP, Roux or ZZ on the 3x3; reduction steps on big cubes. **Play step** / **Play all steps** |
+| **Method** menu | Layer by layer, CFOP, Roux or ZZ on the 3x3; the beginner steps on the 2x2 (no menu, one method); reduction steps on big cubes. **Play step** / **Play all steps** |
 | **History** | Click any move to walk there, forwards or backwards, one animated turn at a time; • is the start, the highlighted move is where you are. ← steps back through the history when no solution is being followed |
 | **Paint** tab | Colour swatches (<kbd>1</kbd>–<kbd>6</kbd>), then click stickers on the cube or the net; <kbd>0</kbd> or <kbd>Esc</kbd> stops painting. With no colour picked, clicking a net sticker cycles its colour |
 | **Fill solved** | Reset the net to a solved cube |
@@ -314,7 +314,7 @@ src/
     optimal3.ts     3x3 Optimal (IDA* + PDBs, progress, cancel)
     rank.ts         candidate ranking by distance
     big/            reduction for 4x4-7x7: core.ts (pieces, orbits), reduce.ts (3-cycle search, parity, phases), analyze.ts
-    methods/        common.ts (piece and macro searches), lbl.ts, cfop.ts, roux.ts, zz.ts, index.ts
+    methods/        common.ts (piece and macro searches), lbl.ts, cfop.ts, roux.ts, zz.ts, beginner2.ts (2x2), index.ts
     analyze.ts      one full analysis: validity, solution, candidates, method (pure, tested)
     worker.ts       Web Worker: loads/builds tables (tableCache.ts, IndexedDB), runs analyze
     protocol.ts     worker message types
@@ -365,6 +365,7 @@ The tests cover:
 - Two-phase on random scrambles and the superflip.
 - The optimal 3x3, the pattern-database bound never exceeding a proven optimum, and progress and cancel.
 - Every method breakdown on random cubes.
+- The beginner 2x2 method: solved, first layer done, top face done, all 648 top-layer cases, and 150 random scrambles, each step reaching its own goal.
 - Ranking order and tie-breaking, and the full worker analysis.
 - Big-cube reduction on every size from 4x4 to 7x7: parity, 3-cycle coverage, and full solves played back.
 - History, import/export, share URLs, paced playback, update-check version logic.
