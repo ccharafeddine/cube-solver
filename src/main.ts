@@ -267,25 +267,38 @@ function renderCandidates(cs: Candidate[], current: number) {
 function renderMethod(steps?: Step[]) {
   const el = $('method');
   el.innerHTML = '';
-  if (n === 2) return;
+  el.classList.remove('stale');
   if (!steps) { el.innerHTML = '<p class="muted">No step-by-step breakdown for this cube.</p>'; return; }
   if (!steps.length) { el.innerHTML = '<p class="muted">Nothing to do: the cube is solved.</p>'; return; }
-  const total = steps.reduce((a, s) => a + qtmOf(s.moves.split(' ')), 0);
+  // A step that is already true (2x2 method) has no moves.
+  const movesOf = (s: Step) => (s.moves ? s.moves.split(' ') : []);
+  const left = steps.filter((s) => !s.done);
+  const total = left.reduce((a, s) => a + qtmOf(movesOf(s)), 0);
   const head = document.createElement('p');
   head.className = 'muted';
-  head.textContent = `${steps.length} steps · ${total} quarter turns in all.`;
+  head.textContent = left.length === steps.length
+    ? `${steps.length} steps · ${total} quarter turns in all.`
+    : `${left.length} of ${steps.length} steps left · ${total} quarter turns in all.`;
   const playAll = document.createElement('button');
   playAll.textContent = 'Play all steps';
-  playAll.onclick = () => void playSequence(steps.flatMap((s) => s.moves.split(' ')));
+  playAll.onclick = () => void playSequence(left.flatMap(movesOf));
   head.append(' ', playAll);
   el.appendChild(head);
+  // On the 2x2 the steps lean on each other, so only the next one to do can be played.
+  const next = steps.findIndex((s) => !s.done);
   steps.forEach((s, i) => {
     const row = document.createElement('div');
     row.className = 'step';
-    row.innerHTML = `<div class="step-name">${i + 1}. ${s.name} <small>${qtmOf(s.moves.split(' '))} QTM</small></div><div class="mono">${s.moves}</div>`;
+    const note = s.done ? 'done ✓' : `${qtmOf(movesOf(s))} QTM`;
+    const hint = s.hint ? `<div class="step-hint muted">${s.hint}</div>` : '';
+    row.innerHTML = `<div class="step-name">${i + 1}. ${s.name} <small>${note}</small></div>${hint}<div class="mono">${s.done ? 'Nothing to turn: this step is already done.' : s.moves}</div>`;
     const play = document.createElement('button');
     play.textContent = 'Play step';
-    play.onclick = () => void playSequence(s.moves.split(' '));
+    play.onclick = () => void playSequence(movesOf(s));
+    if (s.done || (n === 2 && i !== next)) {
+      play.disabled = true;
+      play.title = s.done ? 'This step is already done' : 'Do the steps before this one first';
+    }
     row.appendChild(play);
     el.appendChild(row);
   });
@@ -379,6 +392,8 @@ let sequenceRun = 0;
  */
 async function playSequence(moves: string[], asScramble = false) {
   const run = ++sequenceRun;
+  // The step list is for the position before these turns: freeze it until the new one arrives.
+  $('method').classList.add('stale');
   // Any analysis queued or running is for a position about to go stale: drop it until the sequence ends.
   clearTimeout(analyzeTimer);
   if (workerBusy) { newWorker(); workerBusy = false; }
@@ -625,13 +640,14 @@ function syncControls() {
     b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on));
   });
   $('mode-group').classList.toggle('hidden', n !== 3);
-  $('method-card').classList.toggle('hidden', n === 2);
-  $('method-select').classList.toggle('hidden', n > 3);
+  $('method-select').classList.toggle('hidden', n === 2 || n > 3);
   $<HTMLSelectElement>('think').value = String(settings.thinkMs);
   $<HTMLSelectElement>('topn').value = settings.topn;
   $<HTMLSelectElement>('method-select').value = settings.method;
   $<HTMLInputElement>('speed').value = String(settings.speed);
-  $('method-blurb').textContent = n > 3
+  $('method-blurb').textContent = n === 2
+    ? 'The beginner way to solve a 2x2, in three steps: fix the bottom layer, make the top one colour, then swap the last pieces into place.'
+    : n > 3
     ? 'Big cubes are solved by reduction: first the centres, then each edge is put together from its pieces, then the cube is solved like a 3x3. If needed, a parity fix comes first.'
     : METHODS.find((m) => m.id === settings.method)!.blurb;
   document.querySelectorAll<HTMLButtonElement>('.swatch').forEach((b) => {

@@ -161,6 +161,9 @@ textarea { width: 100%; padding: 9px 12px; border-radius: var(--corner-control);
 .step { border-top: var(--border-w) solid var(--line); padding: 9px 0; }
 .step-name { font-weight: 600; } .step-name small { color: var(--text-muted); font-weight: normal; }
 .step .mono { margin: 5px 0; word-break: break-word; line-height: 1.5; }
+.step-hint { font-size: 0.88rem; margin: 2px 0 0; }
+/* A step list for the position before the turns now playing: keep its place, but it can't be pressed. */
+#method.stale button { pointer-events: none; opacity: 0.55; }
 .banner { padding: 9px 18px; background: var(--accent-soft); border-bottom: var(--border-w) solid var(--line); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; backdrop-filter: blur(var(--blur)); }
 .banner.bad { background: color-mix(in srgb, var(--bad) 16%, transparent); }
 .tip { position: absolute; left: 12px; bottom: 12px; max-width: 340px; border-radius: var(--corner-card); padding: 13px 15px; z-index: 3; box-shadow: var(--surface-highlight), var(--shadow-pop); }
