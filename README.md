@@ -82,9 +82,9 @@
 
 Prebuilt binaries are on the [releases page](https://github.com/ccharafeddine/cube-solver/releases/latest):
 
-- **Windows installer:** `Cube Solver_<version>_x64-setup.exe`, a per-user install (no admin rights). It adds Start Menu and desktop shortcuts and an uninstall entry under Settings → Apps.
-- **Windows MSI:** `Cube Solver_<version>_x64_en-US.msi`, for managed installs.
-- **Web bundle:** `cube-solver-web-<version>.zip`, a static site you can host anywhere.
+- **Windows installer:** `Cube.Solver_<version>_x64-setup.exe` (GitHub shows the space in the file name as a dot), a per-user install (no admin rights). It adds Start Menu and desktop shortcuts and an uninstall entry under Settings → Apps.
+- **Windows MSI:** `Cube.Solver_<version>_x64_en-US.msi`, for managed installs.
+- **Web bundle:** `cube-solver-web-v<version>.zip`, a static site you can host anywhere.
 
 The binaries are unsigned, so SmartScreen may warn on first run: choose **More info → Run anyway**. The desktop app needs WebView2, which ships with Windows 10 and 11.
 
@@ -280,8 +280,8 @@ npm run desktop       # release build and installers
 ```
 
 The output goes to `src-tauri/target/release/`:
-- `bundle/nsis/Cube Solver_<version>_x64-setup.exe`: per-user installer
-- `bundle/msi/Cube Solver_<version>_x64_en-US.msi`
+- `bundle/nsis/Cube Solver_<version>_x64-setup.exe` (uploaded to GitHub as `Cube.Solver_<version>_x64-setup.exe`): per-user installer
+- `bundle/msi/Cube Solver_<version>_x64_en-US.msi` (uploaded as `Cube.Solver_<version>_x64_en-US.msi`)
 - `cube-solver.exe`: the bare app, if you don't want an installer
 
 The first release build compiles about 400 crates and takes several minutes; later builds take seconds to a minute.
