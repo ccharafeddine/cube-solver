@@ -29,6 +29,15 @@ export async function playPaced(moves: string[], h: PaceHooks): Promise<boolean>
 }
 
 /**
+ * Whether a sequence that just stopped should work out the cube again.
+ * Yes when it finished, or when nothing else took over. Also yes when Esc
+ * stopped it: Esc starts no analysis of its own, unlike a new sequence, undo
+ * or a reset, which each start one.
+ */
+export const analyzeAfterSequence = (finished: boolean, stillCurrent: boolean, stoppedByEscape: boolean) =>
+  finished || stillCurrent || stoppedByEscape;
+
+/**
  * Turn length for scrambles: like a person mixing a cube, about 1.75x quicker
  * than normal playback at the same slider setting, but never a blur (60 ms
  * floor) and never sluggish (260 ms ceiling).

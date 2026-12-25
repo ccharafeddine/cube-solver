@@ -12,7 +12,7 @@ import { METHODS, type MethodId, type Step } from './solver/methods/index';
 import { History, inverseMove } from './app/history';
 import { fromHash, importText, toFaceletString, toHash, toJSON } from './app/share';
 import { checkForUpdate, updatesEnabled } from './app/update';
-import { playPaced, randomMoves, scrambleMs } from './app/pace';
+import { analyzeAfterSequence, playPaced, randomMoves, scrambleMs } from './app/pace';
 import { Tutorial } from './tutorial/tutorial';
 import { standardRotation } from './cube/orient';
 import { pickSkin, resolveTheme, modeFor, SCENE_SKINS, SKINS, SKIN_LABELS, SKIN_MODES, type SkinId } from './theme/skins';
@@ -188,6 +188,7 @@ function onResult(r: AnalyzeResponse) {
     $('candidates').innerHTML = '';
     $('cand-note').textContent = '';
     $('method').innerHTML = '';
+    setMethodStale(false);
     return;
   }
   solution = r.solution;
@@ -267,7 +268,7 @@ function renderCandidates(cs: Candidate[], current: number) {
 function renderMethod(steps?: Step[]) {
   const el = $('method');
   el.innerHTML = '';
-  el.classList.remove('stale');
+  setMethodStale(false);
   if (!steps) { el.innerHTML = '<p class="muted">No step-by-step breakdown for this cube.</p>'; return; }
   if (!steps.length) { el.innerHTML = '<p class="muted">Nothing to do: the cube is solved.</p>'; return; }
   // A step that is already true (2x2 method) has no moves.
@@ -384,6 +385,21 @@ function playMove(m: string, analyze = true, ms = turnMs()) {
 
 /** Bumped whenever a new sequence or a reset takes over, to stop the running one. */
 let sequenceRun = 0;
+/**
+ * True after Esc stops a running sequence. The stopped sequence then works out
+ * the cube as it stands, because Esc starts no new analysis of its own. Other
+ * cancellations (a new sequence, undo, a reset) start their own analysis.
+ */
+let stoppedByEscape = false;
+/** True while a method step, typed algorithm, scramble or history walk is playing. */
+let sequencePlaying = false;
+
+/** Freeze the step list while turns play: dimmed, and out of reach of mouse, keyboard and screen readers. */
+function setMethodStale(stale: boolean) {
+  const el = $('method');
+  el.classList.toggle('stale', stale);
+  el.inert = stale;
+}
 
 /**
  * Play a sequence (a method step, a typed algorithm) one turn at a time at the
@@ -392,8 +408,10 @@ let sequenceRun = 0;
  */
 async function playSequence(moves: string[], asScramble = false) {
   const run = ++sequenceRun;
+  stoppedByEscape = false;
+  sequencePlaying = true;
   // The step list is for the position before these turns: freeze it until the new one arrives.
-  $('method').classList.add('stale');
+  setMethodStale(true);
   // Any analysis queued or running is for a position about to go stale: drop it until the sequence ends.
   clearTimeout(analyzeTimer);
   if (workerBusy) { newWorker(); workerBusy = false; }
@@ -413,7 +431,11 @@ async function playSequence(moves: string[], asScramble = false) {
     gapMs: () => (asScramble ? scrambleMs(turnMs()) * 0.15 : turnMs() * 0.25),
     cancelled: () => run !== sequenceRun,
   });
-  if (done || run === sequenceRun) requestAnalysis();
+  if (run === sequenceRun) sequencePlaying = false;
+  const byEscape = run !== sequenceRun && stoppedByEscape;
+  if (byEscape) { stoppedByEscape = false; sequencePlaying = false; }
+  // Esc stopped the turns part-way: solve the cube as it is now.
+  if (analyzeAfterSequence(done, run === sequenceRun, byEscape)) requestAnalysis();
 }
 
 function doMoves(text: string) {
@@ -463,6 +485,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function undo() {
   sequenceRun++;
+  stoppedByEscape = false;
+  sequencePlaying = false;
   if (turnsBlocked()) return;
   const m = history.back();
   if (!m) return;
@@ -491,7 +515,9 @@ const paceAt = (i: number) => (i < scrambleLen ? scrambleMs(turnMs()) : turnMs()
  */
 async function jumpHistory(pos: number) {
   const run = ++sequenceRun;
+  stoppedByEscape = false;
   if (turnsBlocked()) return;
+  sequencePlaying = true;
   playing = false;
   solutionPos = 0;
   while (history.position !== pos && run === sequenceRun) {
@@ -503,9 +529,14 @@ async function jumpHistory(pos: number) {
     net.setState(state, n);
     renderHistory();
     await view.idle();
-    if (run !== sequenceRun) return;
+    if (run !== sequenceRun) {
+      // Esc stopped the walk part-way: solve the cube as it is now.
+      if (stoppedByEscape) { stoppedByEscape = false; sequencePlaying = false; render(); requestAnalysis(); }
+      return;
+    }
     await sleep(ms * 0.15);
   }
+  if (run === sequenceRun) sequencePlaying = false;
   render();
   requestAnalysis();
 }
@@ -513,6 +544,8 @@ async function jumpHistory(pos: number) {
 /** Replace the cube outright (reset, scramble, paint, import). */
 function setBaseline(s: State, size: Size = n) {
   sequenceRun++;
+  stoppedByEscape = false;
+  sequencePlaying = false;
   scrambleLen = 0;
   if (size !== n) { n = size; settings.n = n; persist(); view.build(n); net.build(n); syncControls(); }
   state = s;
@@ -795,7 +828,19 @@ window.addEventListener('keydown', (e) => {
   }
   if (k === '?') { openHelp(); return; }
   if (k === 'g' || k === 'G') { toggleExplode(); return; }
-  if (k === 'Escape') { paintColor = null; playing = false; sequenceRun++; syncControls(); return; }
+  if (k === 'Escape') {
+    paintColor = null;
+    playing = false;
+    const wasPlaying = sequencePlaying;
+    const wasWaiting = waitingScramble !== null;
+    waitingScramble = null;
+    stoppedByEscape = wasPlaying;
+    sequenceRun++;
+    syncControls();
+    // A scramble that had not started turning yet: show the solved cube's result again.
+    if (wasWaiting && !wasPlaying) requestAnalysis();
+    return;
+  }
   if (k === ' ' && (e.target as HTMLElement).tagName !== 'BUTTON') { e.preventDefault(); void togglePlay(); return; }
   if (k === 'ArrowRight') { e.preventDefault(); playing = false; stepSolution(); return; }
   if (k === 'ArrowLeft') { e.preventDefault(); playing = false; stepSolutionBack(); return; }
