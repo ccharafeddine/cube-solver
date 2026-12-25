@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitest/config';
 import { readFileSync } from 'node:fs';
-import { applySiteUrl } from './src/build/siteMeta';
+import { applySiteUrl } from './src/build/siteMeta.js';
 
 // Absolute link-preview URLs only when SITE_URL is set at build time (see src/build/siteMeta.ts).
 const siteUrl = { name: 'site-url', transformIndexHtml: (html: string) => applySiteUrl(html, process.env.SITE_URL) };
